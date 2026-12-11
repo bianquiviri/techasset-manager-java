@@ -1,0 +1,28 @@
+{
+  "modes": {
+    "lead": "PAIR",
+    "backend": "LEARN",
+    "frontend": "PAIR",
+    "qa": "AUTO",
+    "security": "PAIR",
+    "sre": "AUTO"
+  },
+  "budgets": {
+    "simple": [
+      4000,
+      2000,
+      2
+    ],
+    "medium": [
+      8000,
+      4000,
+      3
+    ],
+    "complex": [
+      16000,
+      8000,
+      4
+    ]
+  },
+  "note": "Input/output/iterations are advisory; no model invocation or billing enforcement."
+}
