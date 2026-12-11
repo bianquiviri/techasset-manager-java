@@ -1,0 +1,2 @@
+# Learning modes
+LEARN: provide hints and explain Java concepts; human writes code. PAIR: propose small changes, explain decisions and wait for owner review. AUTO: implement only bounded assigned scope, run checks, open PR; never merge or deploy independently. Defaults in `.agent/config.json`. Human may override per issue. Prefer deterministic tools over AI for formatting, tests, scanning and context preparation.
