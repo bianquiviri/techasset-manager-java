@@ -1,0 +1,2 @@
+# Quality policy
+Required: Maven verify, unit and PostgreSQL Testcontainers integration tests, ArchUnit, no exposed secrets, green container build, human merge authorization. Target 80% domain line coverage; do not game metrics. Prefer Spotless for format, Checkstyle for distinct conventions, SpotBugs for defects, JaCoCo, Maven Enforcer. Playwright for critical browser workflows; k6 only in staging. Establish checks incrementally; branch protection must match actual check names.
