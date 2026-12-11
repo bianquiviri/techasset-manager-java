@@ -1,0 +1,13 @@
+target/
+node_modules/
+.idea/
+.vaadin/
+coverage/
+logs/
+.env
+.env.*
+!.env.example
+*.log
+.agent/cache/
+*.pem
+*.key

@@ -1,0 +1,8 @@
+# Merge these routes into the existing tunnel BEFORE its catch-all rule.
+# Assumes cloudflared runs on host. Do not replace existing ingress.
+ingress:
+  - hostname: techasset-dev.josebianco.dev
+    service: http://127.0.0.1:8081
+  - hostname: techasset.josebianco.dev
+    service: http://127.0.0.1:8082
+  - service: http_status:404

@@ -1,0 +1,2 @@
+# Operations runbook (planned)
+Separate `/srv/techasset/development`, `/srv/techasset/production`, `/srv/techasset/monitoring`. Each deployment has its own .env (mode 0600), Compose project and volume. Use verified immutable image digest; lock deployment per environment; verify health and HTTPS. On failure stop rollout and assess migration compatibility before rollback; restoring data may lose later writes. Never run `down -v` on production. Incident: restrict public access, preserve redacted logs, assess impact, recover, document cause. No untrusted PR runners on host.

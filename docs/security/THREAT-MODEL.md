@@ -1,0 +1,2 @@
+# Threat model baseline
+Threats: unauthorized writes, privilege escalation, session theft, data leakage, malicious PRs, vulnerable images and credentials exposure. Controls: deny by default, server-side RBAC, CSRF, secure cookies, rate limits, read-only public demo, synthetic data, private monitoring, Gitleaks/Trivy/CodeQL and SBOM. Never run untrusted PRs on Omen or expose PostgreSQL. Record STRIDE threats, tests and residual risk in security issue before public exposure.

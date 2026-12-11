@@ -1,0 +1,2 @@
+# Project brief
+Learning-first Java portfolio: Spring Boot, Vaadin Flow, PostgreSQL, Hibernate/JPA, Flyway, Maven and Docker. Modular monolith with hexagonal boundaries. MVP: identity, categories, assets, assignments, maintenance, audit and dashboard. Synthetic data only. Java 21 is the proposed baseline; pin compatible dependencies in JAVA-001. Human owner implements or understands core Java changes. GitHub issues and merged code are the source of truth. See ARCHITECTURE.md only for relevant sections.
