@@ -1,0 +1,40 @@
+services:
+  app:
+    image: ${APP_IMAGE:?Set verified image digest}
+    restart: unless-stopped
+    mem_limit: 2g
+    ports:
+      - "127.0.0.1:${APP_PORT:?Set app port}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:?Set profile}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:?Set database}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:?Set user}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set password}
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  db:
+    image: ${POSTGRES_IMAGE:?Set verified PostgreSQL image}
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set database}
+      POSTGRES_USER: ${DB_USER:?Set user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  postgres_data:
