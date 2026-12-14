@@ -1,0 +1,2 @@
+# Search exclusions
+Use `git ls-files` or `rg` (which respects ignore rules by default). For tools supporting explicit indexing exclusions, omit target/, node_modules/, .idea/, .vaadin/, coverage/, logs/, dist/ and generated binaries. Keep source, migrations, tests, Docker and CI files discoverable. Tool-specific indexing configuration is not assumed; verify in JAVA-058. Never use ignore patterns as a security boundary.

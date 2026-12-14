@@ -1,0 +1,2 @@
+# Service objectives
+Proposed 99% monthly availability; track externally where possible, because host-local monitoring cannot detect all host/network outages. Actuator health, Micrometer, Prometheus, Grafana and alerts; private endpoints, redacted structured logs with correlation IDs. Monitor JVM, HTTP latency/errors, DB pool, container CPU/memory, disk and backup freshness. Bound retention and resource usage. Single-host failure affects both environments; no HA claim. OpenTelemetry tracing and signed images are later extensions.

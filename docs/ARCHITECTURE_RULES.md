@@ -1,0 +1,2 @@
+# Architecture rules
+Domain must not import Spring, Jakarta Persistence or Vaadin. Application ports expose DTOs; infrastructure implements ports. Modules may depend only on published contracts; no cycles or cross-module repository access. Use transaction boundaries in application services/adapters, optimistic locking and explicit validation. ArchUnit enforces these rules; Spring Modulith verification is evaluated for the package model. Flyway owns schema; Hibernate validates. Use explicit mappers or MapStruct at boundaries; avoid duplicate mapping frameworks.

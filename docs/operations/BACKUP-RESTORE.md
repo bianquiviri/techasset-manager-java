@@ -1,0 +1,2 @@
+# Backup and recovery targets
+Daily logical PostgreSQL backups, 14-day retention, encrypted off-host copies. Test restoration monthly into a disposable isolated database, verify counts and application invariants. RPO 24h / RTO 2h targets, not measured guarantees. Back up before risky migrations; use forward-compatible changes and verify restore before public exposure. No automatic destructive restore script in bootstrap.

@@ -1,0 +1,9 @@
+# Context and token policy
+1. Start with AGENTS.md, the assigned issue, its dependency status and one role file. Read PROJECT.md only if orientation is needed; load relevant contract/ADR sections on demand.
+2. Locate files using git ls-files, rg -l and rg -n; read narrow ranges, not whole trees. Skip generated code, binaries, build outputs, dependency directories and unrelated agent roles. Never exclude relevant security or test evidence.
+3. Aim for 2–4k initial context tokens, excluding code/tool output; this is a soft target, not a hard limit. Expand only when correctness requires it. Use concise tool output; capture verbose logs locally and inspect failures selectively. Never suppress failures.
+4. Use a single agent for routine work; parallelize independent issues only. Prefer lower-cost models for mechanical work, stronger reasoning for architecture, transactions, security and difficult debugging. Human chooses model according to available tools and cost.
+5. Run targeted tests during iteration; full required CI must pass before merge. Review git diff against developer, not the entire repository. Stop after acceptance criteria, or report a concrete blocker; avoid repeated identical retries.
+6. Use a fresh session per issue or coherent subtask; transfer compact evidence through the PR. Keep explanations concise except when the owner requests teaching. Never substitute brevity for understanding.
+7. Use provider-reported input/output/cached tokens if available. Record model, task type, token metrics, tool calls, outcome and retries in a local or redacted QA summary. Mark missing metrics unknown; do not estimate actual billing from character counts. Do not publish private prompts or logs.
+8. Reuse stable instructions and tool schemas where supported; provider caching is optional and not guaranteed. No RAG or external vector database needed for MVP.
