@@ -55,8 +55,18 @@ DB_URL=jdbc:postgresql://localhost:5432/techasset DB_USERNAME=techasset DB_PASSW
 
 ## Tests
 
+Requires Java 21.
+
 ```bash
 ./mvnw -B -ntp clean verify
+```
+
+This verified command runs unit tests (Surefire) and integration tests (`*IT`, Failsafe). Expected result on current `developer` baseline: `Tests run: 13` + `Tests run: 3` (`BUILD SUCCESS`, 16 total, 0 failures, 0 errors).
+
+On Windows:
+
+```bat
+mvnw.cmd -B -ntp clean verify
 ```
 
 If Java 21 is not installed locally, run the same command in a JDK 21 container:
