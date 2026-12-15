@@ -7,8 +7,6 @@
 .DS_Store
 .env
 
-# Maven wrapper jar (downloaded on demand)
-/.mvn/wrapper/maven-wrapper.jar
 
 # Local Concord/tooling artifacts (not project source)
 /.agents/

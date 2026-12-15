@@ -8,7 +8,7 @@ Functional starting repository for RCS V2 evaluation: Vaadin UI + Spring Boot ba
 - Spring Boot 3.5.16
 - Vaadin 24.8.17
 - Spring Data JPA / Flyway / H2 (PostgreSQL mode) for local runs; PostgreSQL profile for deployment
-- Maven (wrapper scripts included)
+- Maven Wrapper (`./mvnw`, Maven 3.9.9)
 
 ## What works now
 
@@ -28,15 +28,30 @@ Functional starting repository for RCS V2 evaluation: Vaadin UI + Spring Boot ba
 
 See `docs/adr/0002-mvp-baseline-and-contracts.md` and `docs/context/CONTRACTS.md`.
 
-## Run locally
+## Runtime dependencies
 
-Requires Java 21.
+- **Required:** JDK 21 (the Maven Enforcer build requires Java 21).
+- **No external services required for default local run:** uses in-memory H2 (`MODE=PostgreSQL`) with Flyway migrations and fictional seed data.
+- **Optional (PostgreSQL profile):** a reachable PostgreSQL instance and environment variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (provide locally/CI secrets; never commit real values).
+- **Network:** first build may download Maven dependencies and Vaadin frontend/npm packages; subsequent runs can use local caches.
+
+## Run locally
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-App: http://localhost:8080. Local default uses H2 in PostgreSQL mode; no external database or secrets are needed. To use PostgreSQL, activate the `postgres` profile with host-provided `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (never commit real values).
+On Windows use `mvnw.cmd spring-boot:run`.
+
+App: http://localhost:8080  
+Health: http://localhost:8080/actuator/health
+
+Local default uses H2 in-memory storage; data is reset when the process stops. To use PostgreSQL:
+
+```bash
+DB_URL=jdbc:postgresql://localhost:5432/techasset DB_USERNAME=techasset DB_PASSWORD=techasset \
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```
 
 ## Tests
 
@@ -44,14 +59,18 @@ App: http://localhost:8080. Local default uses H2 in PostgreSQL mode; no externa
 ./mvnw -B -ntp clean verify
 ```
 
-If Java 21 is not installed locally:
+If Java 21 is not installed locally, run the same command in a JDK 21 container:
 
 ```bash
 docker run --rm -v "$PWD":/workspace -v "$HOME/.m2":/root/.m2 -w /workspace \
   maven:3.9.9-eclipse-temurin-21 mvn -B -ntp clean verify
 ```
 
-## Scope notes
+## Known limitations / evaluation notes
 
-- No real credentials, customer data, internal network details or deployment performed.
-- SRE/QA/security M0 items (CI, Docker image, authorization matrix, browser tests, branch protection) remain separate role-owned work and are not claimed by this slice.
+- This is a small MVP starting point, not a complete product.
+- Implemented scope is asset registry/list/create/edit/status lifecycle only. Assignments, maintenance, audit, auth/roles, categories, dashboard, and REST API are not implemented.
+- Default local DB is in-memory H2 (non-persistent across restarts). PostgreSQL profile is configured but should be validated against a real PostgreSQL before production use.
+- No GitHub Actions/CI workflow is configured in this repository.
+- Docker/deployment manifests exist under `deploy/` as templates; deployment was not validated in this cleanup.
+- No real credentials, customer data, internal network details, or secrets are included.
