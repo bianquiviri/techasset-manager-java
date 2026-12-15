@@ -33,6 +33,7 @@ See `docs/adr/0002-mvp-baseline-and-contracts.md` and `docs/context/CONTRACTS.md
 - **Required:** JDK 21 (the Maven Enforcer build requires Java 21).
 - **No external services required for default local run:** uses in-memory H2 (`MODE=PostgreSQL`) with Flyway migrations and fictional seed data.
 - **Optional (PostgreSQL profile):** a reachable PostgreSQL instance and environment variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (provide locally/CI secrets; never commit real values).
+- **No Node.js/npm required at runtime:** the default `package` lifecycle builds a production Vaadin frontend bundle into the JAR; Maven downloads pinned Node v22.17.0 only at build time.
 - **Network:** first build may download Maven dependencies and Vaadin frontend/npm packages; subsequent runs can use local caches.
 
 ## Run locally
@@ -52,6 +53,20 @@ Local default uses H2 in-memory storage; data is reset when the process stops. T
 DB_URL=jdbc:postgresql://localhost:5432/techasset DB_USERNAME=techasset DB_PASSWORD=techasset \
   ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
+
+## Packaged JAR
+
+The default `package`/`verify` lifecycle now embeds the production Vaadin frontend bundle, so the JAR serves the UI without a Node.js installation or a separate frontend server:
+
+```bash
+./mvnw -B -ntp clean package
+java -jar target/techasset-manager-0.1.0-SNAPSHOT.jar
+```
+
+Expected endpoints:
+
+- `http://localhost:8080/actuator/health` → `{"status":"UP"}`
+- `http://localhost:8080/` → HTTP 200
 
 ## Tests
 
