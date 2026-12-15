@@ -16,3 +16,12 @@ Keep under 150 words where practical. Post in the issue or PR; do not duplicate 
 - Decisions / ADR links: ADR 0002; `docs/context/CONTRACTS.md` canonical contract.
 - Remaining work or blocker: backend confirmation of canonical contract; CI/workflow, branch protection, browser/e2e evidence and Docker/deployment remain role-owned and unassigned.
 - Next action: human review/merge; backend confirms and continues #9/#15/#64 follow-ups only after this integration.
+
+## 2026-12-15 - Lead/Frontend (opencode:fbb9d2b7) - Vaadin packaged JAR fix
+- Issue / PR / commit: JAVA-001 / branch `agent/lead/vaadin-packaging-fix` / PR pending
+- Status: ready for review (no merge by agent)
+- Changed paths and contracts: `pom.xml` runs Vaadin `prepare-frontend`/`build-frontend` at `prepare-package` in production mode with pinned Node v22.17.0; README documents packaged-JAR runtime dependencies; `.gitignore` ignores generated Vaadin frontend sources. No business contracts changed.
+- Tests run and results: `mvn -B -ntp clean verify` => BUILD SUCCESS, 13 tests; `java -jar` health and UI root both HTTP 200 (runtime evidence in PR).
+- Decisions / ADR links: ADR 0002 unchanged; canonical backend contract unchanged.
+- Remaining work or blocker: human review/merge; no CI workflow/branch protection; PostgreSQL profile not exercised.
+- Next action: review PR; do not merge into `developer` or `main` without human approval.
