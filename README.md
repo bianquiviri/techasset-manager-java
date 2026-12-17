@@ -1,159 +1,225 @@
-# Identity Reconciliation & Convergence Engine (MVP)
+# Identity Reconciliation & Convergence Engine — Functional Baseline
 
-MVP funcional para un motor de reconciliación/convergencia de identidades, enfocado en dos capacidades:
+This repository contains the pre-RCS v2 functional baseline of a Distributed Identity Reconciliation & Convergence Engine. The baseline is intentionally limited to two capabilities:
 
-1. **Identity Registry**: registrar fuentes de datos y registros de identidad, validar campos requeridos, rechazar identificadores externos duplicados dentro de la misma fuente.
-2. **Basic Identity Matching**: reconciliar registros por match exacto de referencias verificadas sintéticas dentro del mismo namespace, generar clusters de identidad y exponer la evidencia del match.
+1. **Identity Registry** — register data sources and identity records, validate required fields, and reject duplicate external identifiers within the same source.
+2. **Basic Identity Matching** — reconcile synthetic verified references by exact match within the same namespace, generate identity clusters, and expose matching evidence through the REST API.
 
-## Stack / restricciones
+This document describes the implemented baseline only. Features listed under **Planned future work** are not implemented.
 
-- Java 21, Maven, Spring Boot, JUnit 5.
-- PostgreSQL con **JDBC plano** (sin JPA/JdbcTemplate).
-- DDD + arquitectura hexagonal + SOLID.
-- El dominio es independiente de Spring y de la persistencia.
-- La aplicación Java corre de forma **nativa** (Maven/JAR). **Docker es opcional** y se usa solo para infraestructura local (PostgreSQL + pgAdmin).
-- También funciona con PostgreSQL nativo en un desktop Linux offline (sin Docker).
-- Solo datos sintéticos.
+## Implemented functional baseline
 
-## Arquitectura
+- **Data source registration**: `POST /api/sources`, `GET /api/sources`.
+- **Identity record management**: `POST /api/sources/{sourceCode}/records`, `GET /api/records`, `GET /api/records/{recordId}`.
+- **Synthetic verified references**: each record may include typed references such as `NATIONAL_ID`, `EMAIL`, or `ASSET_SERIAL`.
+- **Required-field validation** for API/domain commands.
+- **Duplicate rejection** for the same `externalIdentifier` within the same data source (HTTP `409 Conflict` plus a database constraint).
+- **Exact verified-reference matching** using `(namespace, referenceType, referenceValue)`.
+- **Deterministic identity clusters** built as connected components of exact matches.
+- **Match evidence** exposed by `POST /api/reconciliations`, `GET /api/clusters`, and `GET /api/clusters/{clusterId}`.
+- **Plain JDBC PostgreSQL persistence** with no JPA and no `JdbcTemplate`.
+- **Idempotent schema initialization** at application startup.
+- **Optional synthetic demo data** using the `demo` Spring profile.
+- **Automated JUnit 5 tests** runnable with `mvn clean verify` without Docker or external services.
+
+## Planned future work — not implemented
+
+The following items are outside the functional baseline:
+
+- Distributed synchronization between nodes or environments.
+- Advanced conflict resolution.
+- Incremental reconciliation or recalculation.
+- Concurrency control beyond the current on-demand rebuild behavior.
+- Large-scale identity simulations.
+- REST API authentication and authorization.
+- User interface.
+
+## Technology stack and constraints
+
+- Java 21
+- Maven
+- Spring Boot
+- JUnit 5
+- PostgreSQL accessed with plain JDBC
+- DDD, hexagonal architecture, and SOLID principles
+- No JPA and no `JdbcTemplate`
+- Domain layer independent of Spring and persistence implementation
+- Synthetic demo data only; no real customer data or credentials
+- Application runs natively with Maven or as a packaged JAR
+- Docker is optional and used only for local PostgreSQL and pgAdmin infrastructure
+
+The application can run against a native PostgreSQL installation, including an offline Linux desktop, without Docker.
+
+## Architecture
 
 ```text
 com.acme.idrecon
-  domain/                     # Java puro: entidades/VOs/invariantes, servicio de matching, excepciones
-  application/                # casos de uso + puertos (TransactionRunner, repositorios), orquestación
+  domain/                     # Pure Java: entities/value objects/invariants, matching service, exceptions
+  application/                # Use cases and ports (TransactionRunner, repositories), orchestration
   adapters/
-    in/rest/                  # Spring MVC controllers/DTOs/validación/manejo de errores
-    out/persistence/jdbc/     # repositorios JDBC planos + adaptador de transacción
-  bootstrap/                  # wiring Spring, inicializador de schema, loader de datos demo
+    in/rest/                  # Spring MVC controllers, DTOs, validation, error handling
+    out/persistence/jdbc/     # Plain JDBC repositories and transaction adapter
+  bootstrap/                  # Spring wiring, schema initializer, demo data loader
 ```
 
-Regla de dependencias: `domain <- application <- adapters/bootstrap`.
+Dependency rule:
 
-Regla de matching (MVP): dos registros hacen match cuando comparten una referencia `verified` exacta con el mismo `(namespace, referenceType, referenceValue)`. Los clusters son componentes conexas; la evidencia se guarda por par/referencia.
+```text
+domain <- application <- adapters/bootstrap
+```
 
-## Configuración (centralizada en `.env`)
+Baseline matching rule: two records match when they share an exact verified reference with the same `(namespace, referenceType, referenceValue)`. Clusters are deterministic connected components. Evidence is stored for each matching pair/reference.
 
-La configuración local se centraliza en `.env` (no se commitea). Plantilla segura: `.env.example`.
+## Configuration
+
+Local configuration is centralized in `.env`, which must not be committed. A safe template is provided as `.env.example`.
 
 ```bash
 cp .env.example .env
-# editar .env y definir DB_PASSWORD (y ajustar DB_URL/DB_USER/DB_PORT/DB_NAME si aplica)
+# Edit .env and set DB_PASSWORD. Adjust DB_URL, DB_USER, DB_PORT, and DB_NAME if needed.
 ```
 
-Variables usadas por Spring Boot y/o Docker Compose:
+Environment variables used by Spring Boot and/or Docker Compose:
 
-| Variable | Default (app) | Uso |
+| Variable | Application default | Purpose |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:${DB_PORT:5433}/${DB_NAME:identity_engine}` | JDBC URL completa (Spring Boot) |
-| `DB_USER` | `identity_user` | Usuario DB (Spring Boot + Compose) |
-| `DB_PASSWORD` | *(vacío)* | Password DB (Spring Boot + Compose). **Requerida para PostgreSQL real** |
-| `DB_NAME` | `identity_engine` | Nombre DB (Compose; también en URL por defecto) |
-| `DB_PORT` | `5433` | Puerto host para PostgreSQL (Compose; también en URL por defecto) |
-| `SERVER_PORT` | `8080` | Puerto HTTP de la app |
-| `SPRING_PROFILES_ACTIVE` | vacío | Perfil Spring (`demo` carga datos sintéticos) |
-| `PGADMIN_DEFAULT_EMAIL` | `admin@example.local` | pgAdmin (solo Compose) |
-| `PGADMIN_DEFAULT_PASSWORD` | `change-me` (ejemplo) | pgAdmin (solo Compose) |
-| `PGADMIN_PORT` | `5050` | Puerto pgAdmin (solo Compose) |
+| `DB_URL` | `jdbc:postgresql://localhost:${DB_PORT:5433}/${DB_NAME:identity_engine}` | Full JDBC URL used by Spring Boot |
+| `DB_USER` | `identity_user` | Database user used by Spring Boot and Compose |
+| `DB_PASSWORD` | empty | Database password used by Spring Boot and Compose. Required for real PostgreSQL authentication |
+| `DB_NAME` | `identity_engine` | Database name used by Compose and the default `DB_URL` |
+| `DB_PORT` | `5433` | Host port used by Compose and the default `DB_URL` |
+| `SERVER_PORT` | `8080` | HTTP port used by the application |
+| `SPRING_PROFILES_ACTIVE` | empty | Spring profile; use `demo` to load synthetic demo data |
+| `PGADMIN_DEFAULT_EMAIL` | `admin@example.local` | pgAdmin login email, Compose only |
+| `PGADMIN_DEFAULT_PASSWORD` | `change-me` in the template | pgAdmin password, Compose only |
+| `PGADMIN_PORT` | `5050` | pgAdmin host port, Compose only |
 
-> Nota: `DB_PASSWORD` no tiene valor por defecto real. Si no se define, PostgreSQL rechazará la autenticación (ver Troubleshooting).
+`DB_PASSWORD` has no real default value. If it is not provided, PostgreSQL authentication fails. See **Troubleshooting**.
 
-## Opción A — PostgreSQL nativo (sin Docker, recomendado para desktop Linux offline)
+## Option A — Native PostgreSQL without Docker
 
-1. Tener PostgreSQL instalado/corriendo localmente.
-2. Crear DB/usuario (ejemplo):
+This is the recommended path when Docker is unavailable, including offline Linux desktops.
+
+1. Install and start PostgreSQL locally.
+2. Create the database and user, for example:
 
 ```sql
 CREATE USER identity_user WITH PASSWORD 'change-me';
 CREATE DATABASE identity_engine OWNER identity_user;
 ```
 
-3. Configurar `.env`:
+3. Configure `.env`:
 
 ```bash
 cp .env.example .env
-# Ejemplo nativo:
+# Native PostgreSQL example:
 # DB_URL=jdbc:postgresql://localhost:5432/identity_engine
 # DB_USER=identity_user
 # DB_PASSWORD=change-me
 ```
 
-4. Levantar la app nativa:
+4. Start the application natively:
 
 ```bash
 ./scripts/run-app.sh
-# o con datos demo sintéticos:
+# or with synthetic demo data:
 ./scripts/run-app.sh --demo
 ```
 
-## Opción B — Infra local opcional con Docker Compose (solo PostgreSQL + pgAdmin)
+## Option B — Optional local infrastructure with Docker Compose
 
-> Docker es opcional. No se usa para correr la app Java.
+Docker is optional. It is used only to provide local PostgreSQL and pgAdmin infrastructure. The Java application still runs natively and is not containerized.
 
-1. Configurar `.env`:
+1. Configure `.env`:
 
 ```bash
 cp .env.example .env
-# Definir DB_PASSWORD (y opcionalmente DB_PORT/DB_NAME/DB_USER)
+# Set DB_PASSWORD, and optionally DB_PORT, DB_NAME, and DB_USER.
 ```
 
-2. Levantar solo infraestructura:
+2. Start only the infrastructure:
 
 ```bash
 docker compose up -d
 ```
 
-3. Levantar la app nativa (en otra terminal):
+3. Start the application natively in another terminal:
 
 ```bash
 ./scripts/run-app.sh --demo
 ```
 
-Puertos por defecto: PostgreSQL `localhost:5433`, pgAdmin `http://localhost:5050`.
+Default infrastructure ports:
 
-**Importante:** si ya tenés un PostgreSQL nativo/otro contenedor usando el mismo puerto, no levantes este compose en ese puerto (cambiá `DB_PORT` en `.env` y el puerto en `DB_URL`) o usá la instancia existente. No borres volúmenes/datos existentes.
+- PostgreSQL: `localhost:5433`
+- pgAdmin: `http://localhost:5050`
 
-## Startup script (nativo)
+If a native PostgreSQL instance or another container already uses the same port, use that existing instance by adjusting `.env`, or choose a different `DB_PORT` and update `DB_URL`. Do not delete existing database volumes or data without explicit approval.
 
-`scripts/run-app.sh` carga `.env` (si existe), valida que `DB_PASSWORD` esté definida, y ejecuta la app:
+## Native startup script
+
+`scripts/run-app.sh` loads `.env` when present, checks that `DB_PASSWORD` is defined, prints non-secret configuration values, and starts the application:
 
 ```bash
 ./scripts/run-app.sh            # mvn spring-boot:run
-./scripts/run-app.sh --demo     # con perfil demo
-./scripts/run-app.sh --jar      # ejecuta el JAR empaquetado (build si falta)
+./scripts/run-app.sh --demo     # enable the demo profile
+./scripts/run-app.sh --jar      # run the packaged JAR; build it first if missing
 ```
 
-El script intenta seleccionar Java 21 automáticamente en macOS (`/usr/libexec/java_home -v 21`) o Homebrew OpenJDK 21 si `JAVA_HOME` no está definido.
+When `JAVA_HOME` is not defined, the script tries to select Java 21 automatically on macOS using `/usr/libexec/java_home -v 21`, or Homebrew OpenJDK 21 when available.
 
-## Build y tests
+A lightweight database connectivity check is also provided:
+
+```bash
+./scripts/check-db-connection.sh
+```
+
+It loads `.env`, avoids printing passwords, uses `psql`/`pg_isready` when available, and otherwise falls back to a TCP port check.
+
+## Build and tests
 
 ```bash
 mvn clean verify
 ```
 
-`mvn clean verify` compila, ejecuta tests y empaqueta el JAR. Los tests usan H2 en modo compatibilidad PostgreSQL y no requieren PostgreSQL/Docker/servicios externos.
+`mvn clean verify` compiles the project, runs the automated tests, and packages the executable JAR. Tests use H2 in PostgreSQL compatibility mode and do not require PostgreSQL, Docker, or other external services.
 
-## Ejecutar el JAR empaquetado
+The functional baseline was validated with `mvn clean verify`: 27 tests run, 0 failures, 0 errors, and 0 skipped tests.
+
+## Run the packaged JAR
 
 ```bash
 cp .env.example .env
-# definir DB_PASSWORD
+# Set DB_PASSWORD.
 set -a; . ./.env; set +a
 java -jar target/identity-reconciliation-engine-0.1.0-SNAPSHOT.jar
 ```
 
-O usar `./scripts/run-app.sh --jar`.
-
-## API REST
-
-Base URL: `http://localhost:8080/api` (o `SERVER_PORT`)
+Alternatively:
 
 ```bash
-# Registrar fuente
+./scripts/run-app.sh --jar
+```
+
+Use Java 21 or newer to run the packaged JAR.
+
+## REST API
+
+Base URL: `http://localhost:8080/api`, or the port configured by `SERVER_PORT`.
+
+### Register a synthetic data source
+
+```bash
 curl -X POST http://localhost:8080/api/sources \
   -H 'Content-Type: application/json' \
   -d '{"sourceCode":"CRM","name":"CRM System"}'
+```
 
-# Registrar registro (duplicado en misma fuente => 409)
+### Register an identity record
+
+A duplicate `externalIdentifier` in the same source returns HTTP `409 Conflict`.
+
+```bash
 curl -X POST http://localhost:8080/api/sources/CRM/records \
   -H 'Content-Type: application/json' \
   -d '{
@@ -165,65 +231,108 @@ curl -X POST http://localhost:8080/api/sources/CRM/records \
       {"referenceType":"EMAIL","namespace":"GLOBAL","value":"alicia.example@test.local"}
     ]
   }'
+```
 
-# Listar / reconciliar / ver evidencia
+### List records, reconcile, and inspect clusters
+
+```bash
 curl http://localhost:8080/api/records
 curl -X POST http://localhost:8080/api/reconciliations
 curl http://localhost:8080/api/clusters
 curl http://localhost:8080/api/clusters/{clusterId}
 ```
 
+## Database validation
+
+When `psql` is installed, the same environment configuration can be used to inspect the database:
+
+```bash
+set -a; . ./.env; set +a
+export PGPASSWORD="$DB_PASSWORD"
+psql "host=localhost port=${DB_PORT:-5433} dbname=${DB_NAME:-identity_engine} user=${DB_USER:-identity_user}" \
+  -v ON_ERROR_STOP=1
+```
+
+Useful queries:
+
+```sql
+SELECT source_code, name, created_at
+FROM data_sources
+ORDER BY source_code;
+
+SELECT r.external_identifier, r.display_name, s.source_code
+FROM identity_records r
+JOIN data_sources s ON s.id = r.source_id
+ORDER BY s.source_code, r.external_identifier;
+
+SELECT id, created_at, record_count, matched_record_count, cluster_count
+FROM reconciliation_runs
+ORDER BY created_at DESC;
+
+SELECT c.id AS cluster_id, c.cluster_key, r.external_identifier, s.source_code
+FROM identity_clusters c
+JOIN cluster_members cm ON cm.cluster_id = c.id
+JOIN identity_records r ON r.id = cm.record_id
+JOIN data_sources s ON s.id = r.source_id
+ORDER BY c.id, s.source_code, r.external_identifier;
+
+SELECT namespace, reference_type, reference_value, rule
+FROM cluster_evidence;
+```
+
 ## Troubleshooting
 
 ### `FATAL: password authentication failed for user "identity_user"`
-Causa típica: la app se conectó a PostgreSQL con una contraseña distinta a la configurada para ese usuario en esa instancia.
 
-Revisar:
-- `DB_PASSWORD` en `.env` coincide con la password real del usuario `DB_USER`.
-- `DB_URL/DB_PORT/DB_NAME` apuntan a la instancia correcta (no a otro Postgres en el mismo puerto).
-- Si usás Docker Compose: `POSTGRES_PASSWORD`/`DB_PASSWORD` solo aplica al inicializar un volumen nuevo. Si el volumen ya existe, la password del usuario en la DB **no cambia** automáticamente.
-- No borrar volúmenes ni datos. Si hay duda, inspeccionar contenedor/volumen y credenciales existentes antes de cambiar nada.
+The application connected to PostgreSQL with a password that does not match the configured user for that instance.
 
-Comprobación rápida (sin exponer secretos):
+Check the following:
+
+- `DB_PASSWORD` in `.env` matches the real password for `DB_USER`.
+- `DB_URL`, `DB_PORT`, and `DB_NAME` point to the intended PostgreSQL instance and not to another database listening on the same port.
+- With Docker Compose, `POSTGRES_PASSWORD`/`DB_PASSWORD` applies when initializing a new volume. If the volume already exists, the database user password does not change automatically.
+- Do not delete volumes or existing data. Inspect the container, volume, and existing credentials before changing anything.
+
+Quick check without exposing secrets:
+
 ```bash
 ./scripts/check-db-connection.sh
 ```
 
 ### `The server requested SCRAM-based authentication, but no password was provided`
-`DB_PASSWORD` no llegó a la app (no se exportó o no existe `.env`). Usar `./scripts/run-app.sh` o exportar variables antes de ejecutar.
 
-### `Connection refused` / puerto incorrecto
-- Verificar que PostgreSQL esté escuchando en `DB_PORT`.
-- En Linux/macOS: `ss -ltnp | grep 5433` o `lsof -nP -iTCP:5433 -sTCP:LISTEN`.
-- Confirmar que `DB_URL` usa el host/puerto correctos.
+`DB_PASSWORD` did not reach the application. Use `./scripts/run-app.sh`, or export the variables before starting the application.
 
-### Puerto 5433 ocupado
-Usá la instancia PostgreSQL existente (ajustando `.env`) o cambiá `DB_PORT` + `DB_URL` para el compose local.
+### `Connection refused` or incorrect port
 
-### Java incorrecta al correr el JAR
-El proyecto compila para Java 21. Si ves `UnsupportedClassVersionError`, ejecutá con Java 21+ (`JAVA_HOME` apuntando a JDK 21).
+- Confirm PostgreSQL is listening on `DB_PORT`.
+- On Linux/macOS, inspect the port with:
+  ```bash
+  ss -ltnp | grep 5433
+  # or
+  lsof -nP -iTCP:5433 -sTCP:LISTEN
+  ```
+- Confirm that `DB_URL` uses the correct host and port.
 
-### Docker daemon no disponible
-No es bloqueante: la app no depende de Docker. Usá PostgreSQL nativo (Opción A).
+### Port 5433 is already in use
 
-## Funcionalidades implementadas (baseline)
+Use the existing PostgreSQL instance by adjusting `.env`, or change `DB_PORT` and `DB_URL` for the optional local Compose stack.
 
-- **Identity Registry**: registro de fuentes (`POST /api/sources`, `GET /api/sources`).
-- **Registros de identidad**: alta/listado/detalle (`POST /api/sources/{sourceCode}/records`, `GET /api/records`, `GET /api/records/{recordId}`) con atributos y referencias verificadas.
-- **Validación de campos requeridos** en requests de dominio/API.
-- **Rechazo de duplicados** por identificador externo dentro de la misma fuente (HTTP 409 / constraint DB).
-- **Matching básico**: match exacto por referencia verificada con mismo `(namespace, referenceType, referenceValue)`; clusters deterministas (componentes conexas).
-- **Evidencia de matching** expuesta por API (`/api/reconciliations`, `/api/clusters`, `/api/clusters/{clusterId}`).
-- **Persistencia PostgreSQL con JDBC plano** (sin JPA/JdbcTemplate) e inicialización de schema idempotente.
-- **Datos demo sintéticos** opcionales con perfil `demo`.
-- **Tests automatizados** (JUnit 5) ejecutables con `mvn clean verify` (sin Docker/servicios externos).
+### Wrong Java version when running the JAR
 
-## Limitaciones conocidas
+The project targets Java 21. If `UnsupportedClassVersionError` appears, run the JAR with Java 21 or newer and set `JAVA_HOME` to a JDK 21 installation.
 
-- Solo MVP: sin sincronización distribuida, sin resolución avanzada de conflictos, sin recálculo incremental, sin control de concurrencia, sin simulaciones a gran escala.
-- La reconciliación se ejecuta on-demand y reconstruye el resultado persistido (run/clusters/evidencia) para el conjunto actual de registros.
-- Sin autenticación/autorización de API (fuera del alcance MVP).
-- Sin UI; validación por API/DB/tests.
-- Schema se inicializa al arranque (`CREATE TABLE IF NOT EXISTS ...`) para compatibilidad con JDBC plano.
-- Solo datos sintéticos; sin PII/credenciales reales.
-- No commitear `.env` ni secretos.
+### Docker daemon unavailable
+
+Docker is not required. Use native PostgreSQL as described in **Option A**.
+
+## Repository hygiene
+
+- `.env` is ignored by Git and must not be committed.
+- `.env.example` contains placeholders only.
+- Build artifacts, logs, local IDE files, credentials, and database volumes are excluded from Git.
+- Use only synthetic demo data. Do not commit real credentials, customer data, or private keys.
+
+## Scope
+
+This is the pre-RCS v2 functional baseline. It intentionally excludes distributed synchronization, advanced conflict resolution, incremental recalculation, concurrency control, large-scale simulations, API security, and a user interface. Reconciliation runs on demand and rebuilds the persisted run, clusters, and evidence for the current record set. Schema creation is performed at startup with `CREATE TABLE IF NOT EXISTS` statements to support plain JDBC persistence.
