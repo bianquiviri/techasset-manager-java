@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:idrecon;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+app:
+  schema:
+    init-enabled: true
+  demo-data:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.acme.idrecon: INFO
