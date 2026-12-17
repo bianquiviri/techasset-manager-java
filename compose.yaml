@@ -1,0 +1,45 @@
+# Optional local infrastructure only (PostgreSQL + pgAdmin).
+# The Java application runs natively (Maven/JAR), NOT in Docker.
+#
+# Usage:
+#   cp .env.example .env   # then set DB_PASSWORD
+#   docker compose up -d
+#
+# NOTE: If you already have a local/native PostgreSQL on the same port,
+# do not start this compose stack (or change DB_PORT in .env).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: identity-engine-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-identity_engine}
+      POSTGRES_USER: ${DB_USER:-identity_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (copy from .env.example)}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - identity_engine_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-identity_user} -d ${DB_NAME:-identity_engine}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: identity-engine-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - identity_engine_pgadmin:/var/lib/pgadmin
+
+volumes:
+  identity_engine_pgdata:
+  identity_engine_pgadmin:
